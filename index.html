@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Shelf: every daily game in one place</title>
+<meta name="description" content="Daily word, logic, geography and trivia games on one page.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+body{margin:0;padding:24px 14px;min-height:100vh;background:#041229 linear-gradient(#0e6f9e,#0a3566 420px,#041229 1400px) no-repeat;color:#eefaff;font-family:'Baloo 2',system-ui,sans-serif}
+main{max-width:620px;margin:auto;text-align:center}
+h1{font-size:3.2rem;font-weight:800;line-height:1;margin:0;color:#fff;text-shadow:0 4px 0 #052247}
+progress{width:100%;accent-color:#5ff2d0}
+input,button{font:inherit;font-weight:600;color:#eefaff;background:#ffffff1a;border:2px solid #ffffff33;border-radius:30px;padding:7px 14px;margin:3px;cursor:pointer}
+input{width:100%;box-sizing:border-box;cursor:text}
+input::placeholder{color:#cfe8f5}
+button[aria-pressed=true],#random{background:#5ff2d0;border-color:#5ff2d0;color:#04203a}
+#random{display:block;width:100%;font-size:1.2rem;margin:10px 0;box-shadow:0 5px 0 #178f7c}
+#grid{display:grid;gap:10px;margin-top:14px;text-align:left}
+.tile{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 0;background:#ffffff17;border-radius:18px;border-left:8px solid var(--c)}
+.tile a{flex:1;padding:6px 12px;color:inherit;text-decoration:none;font-size:1.2rem;font-weight:800}
+.tile small{display:block;font-size:.85rem;font-weight:600;color:var(--c)}
+.tile button{flex:none;font-size:.85rem}
+.done{--c:#5ff2d0;opacity:.6}
+</style>
+</head>
+<body>
+<main>
+<h1>Daily Shelf</h1>
+<p id="count"></p><progress id="bar" value="0"></progress>
+<input id="search" type="search" placeholder="Search games" aria-label="Search games">
+<div id="chips"></div><button id="random">Dive into a random game</button>
+<div id="grid">Games didn't load. Check games.js for a missing quote or comma.</div>
+</main>
+<script src="games.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const make=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+const colors={Words:"#ffd166",Logic:"#8ec5ff",Geography:"#9be564",Trivia:"#ff8fc7"};
+const today=new Date().toDateString();
+let done=[],type="All";
+try{const s=JSON.parse(localStorage.getItem("shelf"));if(s&&s.day===today)done=s.done}catch(e){}
+function draw(){
+  const q=$("search").value.toLowerCase(),grid=$("grid");grid.textContent="";
+  for(const [name,t,link] of GAMES){
+    if((type!=="All"&&t!==type)||!name.toLowerCase().includes(q))continue;
+    const played=done.includes(name),d=make("div","","tile"+(played?" done":""));
+    if(!played)d.style.setProperty("--c",colors[t]||"#ddd");
+    const a=make("a",name);a.href=link;a.target="_blank";a.rel="noopener";a.append(make("small",t));
+    const b=make("button",played?"✓ Played":"Mark played");
+    b.onclick=()=>{done=played?done.filter(n=>n!==name):[...done,name];
+      try{localStorage.setItem("shelf",JSON.stringify({day:today,done}))}catch(e){}draw()};
+    d.append(a,b);grid.append(d);
+  }
+  if(!grid.children.length)grid.textContent="No game by that name. Try another search.";
+  const n=GAMES.filter(g=>done.includes(g[0])).length;
+  $("count").textContent=`${n} of ${GAMES.length} played today`;$("bar").max=GAMES.length;$("bar").value=n;
+}
+if(typeof GAMES!=="undefined"){
+  for(const t of ["All",...Object.keys(colors)]){
+    const b=make("button",t);b.setAttribute("aria-pressed",t===type);
+    b.onclick=()=>{type=t;for(const c of $("chips").children)c.setAttribute("aria-pressed",c===b);draw()};
+    $("chips").append(b);
+  }
+  $("search").oninput=draw;
+  $("random").onclick=()=>{const l=[...document.querySelectorAll(".tile:not(.done) a")];if(l.length)l[Math.floor(Math.random()*l.length)].click()};
+  draw();
+}
+</script>
+</body>
+</html>
